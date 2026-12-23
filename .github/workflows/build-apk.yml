@@ -5,7 +5,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,6 +17,13 @@ jobs:
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
       - name: Installer Buildozer
         run: pip install git+https://github.com/kivy/buildozer.git "cython<3" virtualenv
+      - name: Premiere passe (telecharge le SDK, peut echouer)
+        run: buildozer -v android debug || true
+      - name: Installer des build-tools stables
+        run: |
+          SDK=$HOME/.buildozer/android/platform/android-sdk
+          yes | $SDK/tools/bin/sdkmanager --sdk_root=$SDK "build-tools;36.0.0" "platforms;android-33" || true
+          ls $SDK/build-tools
       - name: Compiler l'APK
         run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
