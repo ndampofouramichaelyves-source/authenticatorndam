@@ -5,14 +5,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 150
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Liberer de la place disque
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
-          df -h /
-          free -h
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
@@ -24,13 +19,17 @@ jobs:
         run: pip install git+https://github.com/kivy/buildozer.git "cython<3" virtualenv
       - name: Premiere passe (telecharge le SDK, peut echouer)
         run: buildozer -v android debug || true
-      - name: Installer des build-tools stables
+      - name: Installer build-tools stable AVANT la compilation
         run: |
           SDK=$HOME/.buildozer/android/platform/android-sdk
-          yes | $SDK/tools/bin/sdkmanager --sdk_root=$SDK "build-tools;36.0.0" "platforms;android-33" || true
+          # Installer explicitement une version stable (37.0.0 ou 36.0.0), ne pas utiliser 38.0.0rc1
+          yes | $SDK/tools/bin/sdkmanager --sdk_root=$SDK "build-tools;37.0.0" "platforms;android-33"
+          # Vérifier que le dossier build-tools existe réellement
           ls $SDK/build-tools
+          # Vérifier que aidl est présent
+          ls $SDK/build-tools/37.0.0/aidl
       - name: Compiler l'APK
-        run: buildozer android debug
+        run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
         with:
           name: authenticator-apk
