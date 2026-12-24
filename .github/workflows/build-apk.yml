@@ -12,7 +12,6 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
           df -h /
-          free -h
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
@@ -29,8 +28,15 @@ jobs:
           SDK=$HOME/.buildozer/android/platform/android-sdk
           yes | $SDK/tools/bin/sdkmanager --sdk_root=$SDK "build-tools;36.0.0" "platforms;android-33" || true
           ls $SDK/build-tools
-      - name: Compiler l'APK
-        run: buildozer android debug
+      - name: Compiler les bibliotheques (Java 11, l'assemblage final peut echouer ici)
+        run: buildozer android debug || true
+      - name: Assembler l'APK (Java 17)
+        env:
+          JAVA_HOME: /usr/lib/jvm/temurin-17-jdk-amd64
+        run: |
+          export PATH=$JAVA_HOME/bin:$PATH
+          java -version
+          buildozer android debug
       - uses: actions/upload-artifact@v4
         with:
           name: authenticator-apk
